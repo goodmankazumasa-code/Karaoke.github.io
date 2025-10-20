@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ユーザー選択インターフェース</title>
+    <style>
+        :root{
+            --accent:#2b7cff;
+            --muted:#666;
+            --card-bg:#f6f8ff;
+            --card-border:#e0e6ff;
+            --danger:#d9534f;
+            --gap:12px;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+        }
+        body{
+            margin:0;
+            padding:16px;
+            box-sizing:border-box;
+            min-height:100vh;
+            display:flex;
+            flex-direction:column;
+            gap:20px;
+            background:#fff;
+            color:#111;
+        }
+
+        /* ヘッダー */
+        .title{
+            font-size:1.125rem;
+            font-weight:600;
+        }
+
+        /* 横スクロールの部屋カード */
+        .rooms-wrapper{
+            overflow-x:auto;
+            padding-bottom:8px;
+        }
+        .rooms{
+            display:flex;
+            gap:var(--gap);
+            align-items:stretch;
+        }
+        .room-card{
+            flex:0 0 auto;
+            min-width:140px;
+            padding:12px;
+            border-radius:8px;
+            background:var(--card-bg);
+            border:1px solid var(--card-border);
+            box-shadow:0 1px 0 rgba(0,0,0,0.02);
+            cursor:pointer;
+            user-select:none;
+            text-align:center;
+        }
+        .room-card:focus{
+            outline:3px solid rgba(43,124,255,0.18);
+            outline-offset:2px;
+        }
+        .room-card.selected{
+            background:linear-gradient(180deg, #e8f0ff, #dfeaff);
+            border-color:var(--accent);
+            box-shadow:0 4px 10px rgba(43,124,255,0.12);
+        }
+        .room-label{
+            font-weight:600;
+            margin-bottom:6px;
+        }
+        .room-sub{
+            font-size:0.9rem;
+            color:var(--muted);
+        }
+
+        /* 検索セクション */
+        .search-label{
+            font-weight:600;
+        }
+        .search-row{
+            display:flex;
+            gap:10px;
+            align-items:center;
+            flex-wrap:wrap;
+        }
+        select, button[type="button"]{
+            padding:8px 12px;
+            border-radius:6px;
+            border:1px solid #ccc;
+            background:#fff;
+            font-size:0.95rem;
+        }
+        button[type="button"]{
+            background:var(--accent);
+            color:white;
+            border-color:transparent;
+            cursor:pointer;
+        }
+        button[type="button"]:hover{ filter:brightness(0.98) }
+
+        /* 退室ボタンを画面下部に固定 */
+        .footer{
+            margin-top:auto;
+            display:flex;
+            justify-content:center;
+            padding:12px 0 24px;
+        }
+        .exit-btn{
+            width:100%;
+            max-width:420px;
+            padding:12px 16px;
+            border-radius:8px;
+            background:var(--danger);
+            color:white;
+            border:0;
+            font-weight:600;
+            cursor:pointer;
+        }
+
+        /* レスポンシブでカードを少し大きく */
+        @media (min-width:600px){
+            .room-card{ min-width:180px }
+        }
+    </style>
+</head>
+<body>
+    <div class="title">ユーザー名を表示する</div>
+
+    <div class="rooms-wrapper" aria-label="部屋選択">
+        <div class="rooms" id="rooms">
+            <div class="room-card" tabindex="0" data-room="A">
+                <div class="room-label">部屋番号A</div>
+                <div class="room-sub">Room A</div>
+            </div>
+            <div class="room-card" tabindex="0" data-room="B">
+                <div class="room-label">部屋番号B</div>
+                <div class="room-sub">Room B</div>
+            </div>
+            <div class="room-card" tabindex="0" data-room="C">
+                <div class="room-label">部屋番号C</div>
+                <div class="room-sub">Room C</div>
+            </div>
+            <!-- 必要に応じてカードを追加してください -->
+        </div>
+    </div>
+
+    <div>
+        <div class="search-label">ユーザーを検索する</div>
+        <div class="search-row" style="margin-top:8px">
+            <label for="userSelect" style="display:none">ユーザー選択</label>
+            <select id="userSelect" aria-label="ユーザー選択">
+                <option value="">-- ユーザーを選択 --</option>
+                <option value="user1">山田 太郎</option>
+                <option value="user2">佐藤 花子</option>
+                <option value="user3">鈴木 次郎</option>
+            </select>
+            <button type="button" id="searchBtn">検索</button>
+        </div>
+    </div>
+
+    <div class="footer">
+        <button class="exit-btn" id="exitBtn">退出する</button>
+    </div>
+
+    <script>
+        // 部屋カードの選択処理（横スクロールで選べる）
+        (function(){
+            const roomContainer = document.getElementById('rooms');
+            const cards = Array.from(roomContainer.querySelectorAll('.room-card'));
+            let selectedCard = null;
+
+            function selectCard(card){
+                if(selectedCard) selectedCard.classList.remove('selected');
+                selectedCard = card;
+                if(selectedCard) selectedCard.classList.add('selected');
+            }
+
+            // クリック/キーボードで選択可能
+            cards.forEach(card=>{
+                card.addEventListener('click', ()=> selectCard(card));
+                card.addEventListener('keydown', (e)=>{
+                    if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectCard(card); }
+                    // 矢印でフォーカス移動（左右）
+                    if(e.key === 'ArrowRight') {
+                        const next = card.nextElementSibling;
+                        if(next) next.focus();
+                    }
+                    if(e.key === 'ArrowLeft') {
+                        const prev = card.previousElementSibling;
+                        if(prev) prev.focus();
+                    }
+                });
+            });
+
+            // 検索ボタン挙動（例: 選択された部屋とユーザーを取得して処理）
+            document.getElementById('searchBtn').addEventListener('click', ()=>{
+                const userSelect = document.getElementById('userSelect');
+                const userVal = userSelect.value;
+                const userLabel = userSelect.options[userSelect.selectedIndex]?.text || '';
+                const roomVal = selectedCard ? selectedCard.dataset.room : '';
+                if(!roomVal){
+                    alert('部屋を選択してください。');
+                    return;
+                }
+                if(!userVal){
+                    alert('ユーザーを選択してください。');
+                    return;
+                }
+                // 実際の検索処理をここに実装してください
+                alert('検索実行\n部屋: ' + roomVal + '\nユーザー: ' + userLabel);
+            });
+
+            // 退出ボタン
+            document.getElementById('exitBtn').addEventListener('click', ()=>{
+                // ここに退室処理を実装してください。例として確認ダイアログを表示
+                if(confirm('本当に退出しますか？')) {
+                    // 例: ページ遷移や API コール
+                    alert('退出しました。');
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
